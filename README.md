@@ -6,8 +6,21 @@ The image stays on the panel while the radio is off.
 
 ![Synthetic 400 × 300 display with a red temperature curve and black precipitation bars](docs/display.png)
 
-The display and setup page use Norwegian Bokmål. The preview uses fictional
-data rendered by the firmware's own drawing code.
+**English · [Norsk bokmål](docs/norsk.md)** — one firmware, two languages.
+Both [the Norwegian preview](docs/display-nb.png) and the English preview
+above use the same synthetic data and the firmware's own rendering code.
+
+### Switching languages
+
+Open setup (RESET → join the temporary Wi-Fi → http://192.168.4.1).
+Choose **English** or **Norsk bokmål** at the top. The form changes immediately.
+Keep the existing network and login, then select **Save and show weather**.
+The screen changes language after restarting. No rebuild is needed.
+
+New devices start in English. A valid 0.1.0 profile stays in Norwegian when
+upgraded in place without erasing flash. The language setting controls the
+setup instructions, weather, decimal separator, errors and charging screen.
+It does not change your MQTT data, time zone, units, location label or source credit.
 
 ## What you need
 
@@ -68,13 +81,13 @@ uses USB for firmware updates and has no remote installation endpoint.
    join the temporary `epd-…` Wi-Fi using the eight digits on the display.
 2. Stay connected despite the no-internet warning. Open **http://192.168.4.1**
    within five minutes. This is the device's temporary setup address.
-3. Enter your Wi-Fi details. Under **Tilkobling**, choose MQTT login or
+3. Choose your language and enter Wi-Fi details. Under **Connection**, choose MQTT login or
    anonymous access. Port test alone does not fetch weather.
-4. Under **Sted og værserver**, enter a display label, the broker host and
+4. Under **Location and weather server**, enter a display label, the broker host and
    port (default 1883), and the exact topic, e.g. `weather/demo`. Under
-   **Adresse og klokke**, set your POSIX timezone and optional NTP server.
+   **Address and time**, set your POSIX timezone and optional NTP server.
    The defaults are Central European time with DST and `pool.ntp.org`.
-5. Press **Lagre og vis været** to save and restart. On a configured device,
+5. Press **Save and show weather** to save and restart. On a configured device,
    press RESET, wait for the setup screen, then press **USER** to fetch
    immediately without saving changes.
 

@@ -48,12 +48,12 @@ void footerTests(Snapshot s, Plan p) {
         const int w = textWidth(wxTickFont, release);
         const int start = mode == 2 ? 18 + textWidth(wxTickFont, source) : 200 - w / 2;
         assert(start >= 18 + textWidth(wxTickFont, source));
-        assert(start + w + 8 <= 390 - textWidth(wxTickFont, "ALDER UKJENT"));
+        assert(start + w + 8 <= 390 - textWidth(wxTickFont, tr("ALDER UKJENT", "AGE UNKNOWN")));
         weather_panel::txt(expected, start, 291, wxTickFont, release);
         if (mode == 0)
             weather_panel::txt(expected, 390, 291, wxTickFont, "RESET: Wi-Fi", Black, 2);
         if (mode == 2)
-            weather_panel::txt(expected, 390, 291, wxTickFont, "ALDER UKJENT", Red, 2);
+            weather_panel::txt(expected, 390, 291, wxTickFont, tr("ALDER UKJENT", "AGE UNKNOWN"), Red, 2);
         const int footer = 290 * 400;
         assert(std::equal(screen.pixels.begin() + footer, screen.pixels.end(),
                           expected.pixels.begin() + footer));
@@ -201,6 +201,7 @@ void powerTests() {
 
 void profileTests() {
     Settings config;
+    assert(config.language == Language::English);
     assert(!config.valid());
     std::strcpy(config.label, "Demo");
     std::strcpy(config.broker, "mqtt.example");
@@ -226,6 +227,24 @@ void profileTests() {
     std::memset(config.secret, 'x', 8);
     assert(config.valid());
 
+    // Model a 0.1.0 profile without a language field, then reload as v2.
+    Settings first = config;
+    first.version = 1;
+    Settings restored;
+    std::memcpy(static_cast<void*>(&restored), &first, V1_BYTES);
+    assert(restoreProfile(restored, V1_BYTES));
+    assert(restored.language == Language::Norwegian && restored.version == 2);
+    assert(std::memcmp(&restored, &config, V1_BYTES) == 0);
+    restored.language = Language::English;
+    assert(restoreProfile(restored, sizeof(Settings)));
+    assert(restored.language == Language::English);
+    assert(!restoreProfile(restored, V1_BYTES));
+    assert(!restoreProfile(first, sizeof(Settings)));
+    assert(!restoreProfile(first, V1_BYTES - 1));
+    restored.language = static_cast<Language>(42);
+    assert(!restoreProfile(restored, sizeof(Settings)));
+    std::cout << "PASS: profile upgrade, language, credentials, invalid records\n";
+
     // Anonymous connections must not retain credentials.
     config.auth = 1;
     assert(!config.valid());
@@ -237,6 +256,7 @@ void profileTests() {
 
 int main(int argc, char** argv) {
     assert(argc == 4);
+    activeLanguage = Language::Norwegian;
     profileTests();
     setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
     tzset();
@@ -266,6 +286,47 @@ int main(int argc, char** argv) {
     renderStation(frame, s, p);
     frame.save(std::string(argv[2]) + "/weather.ppm");
     footerTests(s, p);
+    activeLanguage = Language::English;
+    for (int month = 0; month < 12; ++month) {
+        std::tm local{};
+        local.tm_year = 125;
+        local.tm_mon = month;
+        local.tm_mday = 28;
+        local.tm_hour = 18;
+        local.tm_min = 58;
+        assert(gfx_epd::textWidth(gfx_epd::firstFont, messageTime(mktime(&local))) <= 108);
+    }
+    Frame english;
+    renderStation(english, s, p);
+    english.save(std::string(argv[2]) + "/weather-en.ppm");
+    assert(english.pixels != frame.pixels);
+    footerTests(s, p);
+    assert(weather_panel::value(-65) == "-6.5");
+    assert(weather_panel::condition("snowy") == "Snow");
+    assert(weather_panel::condition("unknown").empty());
+    assert(rainWindow(s).find("Precip. ") == 0);
+    assert(gfx_epd::textWidth(gfx_epd::headingFont, "INSIDE") <= 78);
+    assert(gfx_epd::textWidth(gfx_epd::wxRangeFont, "NO CLOCK") < 112);
+    for (auto font : {&gfx_epd::digits78, &gfx_epd::digits66,
+                      &gfx_epd::digits58, &gfx_epd::digits45}) {
+        assert(gfx_epd::glyph(*font, '.').cp == '.');
+        assert(gfx_epd::glyph(*font, ',').cp == ',');
+    }
+    for (auto language : {Language::English, Language::Norwegian}) {
+        activeLanguage = language;
+        auto suffix = language == Language::English ? "-en.ppm" : "-nb.ppm";
+        Frame aux;
+        chargeView(aux);
+        aux.save(std::string(argv[2]) + "/charge" + suffix);
+        setupView(aux, "epd-demo", "00000000", SetupQR{});
+        aux.save(std::string(argv[2]) + "/setup" + suffix);
+        assert(gfx_epd::textWidth(gfx_epd::wxConditionFont, tr("2. Åpne i nettleser", "2. Open in browser")) < 225);
+        assert(gfx_epd::textWidth(gfx_epd::headingFont, tr("Trykk RESET etter lading", "Press RESET after charging")) < 380);
+    }
+    activeLanguage = Language::Norwegian;
+    assert(weather_panel::value(-65) == "-6,5");
+    assert(weather_panel::condition("snowy") == "Snø");
+    std::cout << "PASS: bilingual rendering, measurements, conditions and instructions\n";
     auto previous = frame.pixels;
     for (int test = 1; test <= 3; ++test) {
         renderStation(frame, s, p, test);

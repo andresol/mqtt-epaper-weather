@@ -5,6 +5,7 @@
 #include <ctime>
 #include <string>
 #include "weather_model.h"
+#include "language.h"
 
 namespace station {
 
@@ -65,16 +66,16 @@ inline int16_t windChill(int16_t temp, int16_t wind) {
 
 inline std::string rainWindow(const Snapshot& s) {
     const auto& g = s.graph;
-    if (!g.start) return "Nedbør ukjent";
+    if (!g.start) return tr("Nedbør ukjent", "Precip. unknown");
     for (int i = 0; i < 24; ++i) {
         const auto at = g.start + 3600 * i;
         if (at + 3600 <= s.published) continue;
         const int rain = g.rain[i];
-        if (rain == NONE) return "Nedbør ukjent";
+        if (rain == NONE) return tr("Nedbør ukjent", "Precip. unknown");
         if (rain > 0)
-            return "Nedbør " + localStamp(at, "%H") + "–" + localStamp(at+3600, "%H");
+            return tr("Nedbør ", "Precip. ") + localStamp(at, "%H") + "–" + localStamp(at+3600, "%H");
     }
-    return "Opphold i varselet";
+    return tr("Opphold i varselet", "Dry forecast");
 }
 
 // Only accept a complete hourly time axis. Missing values create gaps, never

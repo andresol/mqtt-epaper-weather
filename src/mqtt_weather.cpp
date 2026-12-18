@@ -131,23 +131,23 @@ Result fetch(const Settings& settings, const Plan& p) {
 }
 
 void showFailure(Result result, int testStep, int percent) {
-    const char* reason = "Venter på værdata";
+    const char* reason = tr("Venter på værdata", "Waiting for weather data");
     switch (result) {
-        case Result::Setup: reason = "Mangler oppsett"; break;
-        case Result::Wifi: reason = "Finner ikke Wi-Fi"; break;
-        case Result::Port: reason = "Ingen kontakt med MQTT-porten"; break;
-        case Result::Dns: reason = "Ukjent servernavn"; break;
-        case Result::Handshake: reason = "Porten svarer, MQTT feilet"; break;
-        case Result::NeedsUser: reason = "Velg innlogging i oppsettet"; break;
-        case Result::Clock: reason = "Mangler riktig klokke"; break;
-        case Result::Login: reason = "Sjekk innlogging på serveren"; break;
+        case Result::Setup: reason = tr("Mangler oppsett", "Setup required"); break;
+        case Result::Wifi: reason = tr("Finner ikke Wi-Fi", "Wi-Fi not found"); break;
+        case Result::Port: reason = tr("Ingen kontakt med MQTT-porten", "Cannot reach MQTT port"); break;
+        case Result::Dns: reason = tr("Ukjent servernavn", "Unknown server name"); break;
+        case Result::Handshake: reason = tr("Porten svarer, MQTT feilet", "Port open, MQTT failed"); break;
+        case Result::NeedsUser: reason = tr("Velg innlogging i oppsettet", "Select login in setup"); break;
+        case Result::Clock: reason = tr("Mangler riktig klokke", "Clock not set"); break;
+        case Result::Login: reason = tr("Sjekk innlogging på serveren", "Check MQTT login"); break;
         default: break;
     }
     const std::string detail = testStep
         ? "Test " + std::to_string(testStep) + "/3" +
-          (testStep < 3 ? "   /   2 min" : "   /   ferdig")
-        : (percent >= 35 ? "Trykk RESET for Wi-Fi-oppsett" : "Wi-Fi-oppsett krever minst 35 %");
-    const std::string title = profile.label[0] ? profile.label : "MQTT Vær";
+          (testStep < 3 ? "   /   2 min" : tr("   /   ferdig", "   /   done"))
+        : (percent >= 35 ? tr("Trykk RESET for Wi-Fi-oppsett", "Press RESET for Wi-Fi setup") : tr("Wi-Fi-oppsett krever minst 35 %", "Wi-Fi setup needs 35% charge"));
+    const std::string title = profile.label[0] ? profile.label : tr("MQTT Vær", "MQTT Weather");
     if (!networkInfo.ip.empty() && result != Result::Wifi)
         paint([&](Canvas& c) { networkView(c, networkInfo, title, reason, detail); });
     else
@@ -170,6 +170,8 @@ void setup() {
     const bool parked = chargeLock();
     Plan p = checkBattery(parked);
     if (p.action == Action::Quiet) rest(0);
+    profile = load();
+    activeLanguage = profile.language;
     if (p.action == Action::Charge) {
         // Reset is the only exit. If the marker is missing, try again
         // only on a manual reset, never with a periodic wake.
@@ -195,7 +197,6 @@ void setup() {
             rest(0);
         }
     }
-    profile = load();
     const auto result = fetch(profile, p);
     WiFi.disconnect(true, false);
     const bool radioOff = WiFi.mode(WIFI_OFF) && WiFi.getMode() == WIFI_OFF;

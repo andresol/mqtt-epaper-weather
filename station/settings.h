@@ -31,10 +31,11 @@ inline Settings load() {
         nvs.end();
         return Settings{};
     }
-    const bool ok = nvs.getBytesLength("profile") == sizeof(settings) &&
-        nvs.getBytes("profile", &settings, sizeof(settings)) == sizeof(settings);
+    const auto bytes = nvs.getBytesLength("profile");
+    const bool ok = (bytes == V1_BYTES || bytes == sizeof(settings)) &&
+                    nvs.getBytes("profile", &settings, bytes) == bytes;
     nvs.end();
-    return ok && settings.valid() ? settings : Settings{};
+    return ok && restoreProfile(settings, bytes) ? settings : Settings{};
 }
 
 inline bool save(const Settings& value) {

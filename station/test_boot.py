@@ -10,6 +10,7 @@ setup = app[app.index('void setup() {'):app.index('void loop() {')]
 stubs = r"""
 #include "policy.h"
 #include "power.h"
+#include "profile.h"
 #include <cassert>
 #include <iostream>
 using namespace station;
@@ -33,7 +34,8 @@ uint32_t finishPanelWait() {
 }
 int wakeCount = 0, lastActiveMs = 0, lastSleepSeconds = 0;
 bool automatic = false, locked = false;
-int step = -1, snapshot = 0, profile = 0;
+int step = -1, snapshot = 0;
+Settings profile;
 Result outcome = Result::Weather, lastFrame = Result::Unknown;
 struct Canvas {};
 struct {
@@ -48,7 +50,7 @@ int esp_reset_reason() { return reset; }
 int esp_sleep_get_wakeup_cause() { return automatic ? ESP_SLEEP_WAKEUP_TIMER : 0; }
 Plan checkBattery(bool blocked) { return plan({mv,mv,mv},blocked); }
 int measure() { return atExit; }
-int load() { return 1; }
+Settings load() { return Settings{}; }
 int millis() { return 15480; }
 void service() {
     ++portals;
@@ -56,7 +58,7 @@ void service() {
 
 }
 uint32_t currentInterval(const Plan& p) { return p.seconds; }
-Result fetch(int, Plan) {
+Result fetch(const Settings&, Plan) {
     ++connections;
     if (!automatic) assert(savedChannel==0 && previousTimes.wifi==CycleTimes::missing);
     if (automatic && wakeCount==1 && lastActiveMs==0) {

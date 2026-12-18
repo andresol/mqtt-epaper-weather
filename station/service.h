@@ -8,83 +8,173 @@ namespace station {
 
 // Only on RESET or cold power-on. No setup service on the LAN.
 // Ephemeral WPA2 key on local display, one client, POST nonce, no saved
-// passwords returned to the browser.
-inline const char FORM[] PROGMEM = R"html(<!doctype html><html lang="no">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Værskjerm</title>
+// credentials or network endpoints returned to the browser.
+inline const char FORM[] PROGMEM = R"html(<!doctype html>
+<html lang="@language@">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-nb="Værskjerm">Weather display</title>
 <style>
-*{box-sizing:border-box}body{font:16px/1.4 system-ui;max-width:30em;background:#f4f6f3;
-color:#192f2b;margin:1.5em auto;padding:0 1em}h1{margin:.2em 0}
-small{letter-spacing:.08em}label,button,input,select,details{display:block;width:100%}
-label,details{margin:.8em 0}details{background:white;border-radius:12px;padding:.85em}
-summary{font-weight:600;cursor:pointer}input,select,button{padding:.75em;font:inherit;
-margin-top:.3em;border:1px solid #b3c4be;border-radius:9px;background:white;color:inherit}
-input[type=checkbox]{width:auto;display:inline}button{background:#11614f;color:white;
-font-weight:600;border:0;cursor:pointer}[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{font:16px/1.4 system-ui;max-width:30em;background:#f4f6f3;
+     color:#192f2b;margin:1.5em auto;padding:0 1em}
+h1{margin:.2em 0;overflow-wrap:anywhere}
+small{letter-spacing:.08em;text-transform:uppercase}
+label,button,input,select,details{display:block;width:100%}
+label,details{margin:.8em 0}
+details{background:white;border-radius:12px;padding:.85em}
+summary{font-weight:600;cursor:pointer}
+input,select,button{padding:.75em;font:inherit;margin-top:.3em;
+     border:1px solid #b3c4be;border-radius:9px;background:white;color:inherit}
+input[type=checkbox]{width:auto;display:inline}
+button{background:#11614f;color:white;font-weight:600;border:0;cursor:pointer}
+[hidden]{display:none!important}
 p{font-size:14px}
+.language{display:flex;align-items:center;justify-content:space-between}
+.language select{width:auto;margin:0}
 </style>
-<small>VÆRSKJERM · @version@</small><h1>@heading@</h1><p>@summary@</p>
 <form method="post" action="/save" id="settings">
 <input type="hidden" name="token" value="@token@">
-<label>Wi-Fi<select name="net" id="net">
-@networkOption@
-<option value="new">Nytt Wi-Fi</option>
-</select></label>
+<label class="language"><span data-nb="Språk">Language</span>
+  <select name="language" required>
+    <option value="en" lang="en">English</option>
+    <option value="nb" lang="nb" @nbSelected@>Norsk bokmål</option>
+  </select>
+</label>
+<small><span data-nb="Værskjerm">Weather display</span> · @version@</small>
+<h1>@heading@</h1>
+<p data-new data-nb="Skriv inn Wi-Fi-opplysningene og fyll ut «Sted og værserver». Velg «Uten innlogging» hvis MQTT-serveren tillater det.">Enter your Wi-Fi details and fill in “Location and weather server”. Choose “Anonymous” if your MQTT broker allows it.</p>
+<p data-saved data-nb="Velg «Nytt Wi-Fi» for å bytte nettverk. Hvis du endrer server eller port, må du velge innlogging på nytt.">Choose “New Wi-Fi” to switch networks. If you change the broker or port, select a new login option.</p>
+
+<label>Wi-Fi
+  <select name="net">
+    <option data-saved value="keep" data-nb="Behold nettverket">Keep current network</option>
+    <option value="new" data-nb="Nytt Wi-Fi">New Wi-Fi</option>
+  </select>
+</label>
 <div id="wireless">
-<label>Nettverksnavn<input name="ssid" maxlength="32" autocomplete="off"></label>
-<label>Wi-Fi-passord<input name="pass" type="password" minlength="8" maxlength="63" autocomplete="new-password"></label>
+  <label><span data-nb="Nettverksnavn">Network name</span>
+    <input name="ssid" maxlength="32" autocomplete="off">
+  </label>
+  <label><span data-nb="Wi-Fi-passord">Wi-Fi password</span>
+    <input name="pass" type="password" minlength="8" maxlength="63" autocomplete="new-password">
+  </label>
 </div>
-<label>Tilkobling<select name="auth" id="auth">
-@authOption@
-<option value="login">Logg inn på værserveren</option>
-<option value="test">Test kun port (sletter MQTT-innloggingen)</option>
-<option value="anon">Uten innlogging (anonym)</option></select></label>
+<label><span data-nb="Tilkobling">Connection</span>
+  <select name="auth">
+    @authOption@
+    <option value="login" data-nb="Logg inn på værserveren">Log in to the weather server</option>
+    <option value="test" data-nb="Test kun port (sletter MQTT-innloggingen)">Port test only (clears MQTT login)</option>
+    <option value="anon" data-nb="Uten innlogging (anonym)">Anonymous (no login)</option>
+  </select>
+</label>
 <div id="login">
-<label>MQTT-bruker<input name="user" maxlength="64" autocomplete="off"></label>
-<label>MQTT-passord<input name="secret" type="password" maxlength="64" autocomplete="new-password"></label>
+  <label><span data-nb="MQTT-bruker">MQTT username</span>
+    <input name="user" maxlength="64" autocomplete="off">
+  </label>
+  <label><span data-nb="MQTT-passord">MQTT password</span>
+    <input name="secret" type="password" maxlength="64" autocomplete="new-password">
+  </label>
 </div>
-<details id="endpoint" @open@><summary>Sted og værserver</summary>
-<label>Sted<input name="label" maxlength="48" required value="@label@"></label>
-<label>MQTT-server<input name="host" maxlength="64" required value="@host@"></label>
-<label>Port<input name="port" type="number" min="1" max="65535" required value="@port@"></label>
-<label>Væremne<input name="topic" required value="@topic@" maxlength="128" autocapitalize="off" spellcheck="false"></label>
-<label><input type="checkbox" name="report" value="yes" @checked@> Publiser batteri og driftstid via MQTT</label>
-<p>Enhet: @id@ · Kun for betrodde nett. MQTT er ikke kryptert.</p></details>
-<details><summary>Adresse og klokke</summary>
-<label>Fast IPv4 (tom = automatisk)<input name="address" value="@address@"></label>
-<label>Gateway / DNS<input name="gateway" value="@gateway@"></label>
-<label>Tidssone (POSIX)<input name="zone" required value="@zone@"></label>
-<label>Tidsserver<input name="ntp" value="@ntp@"></label></details>
-<button>Lagre og vis været</button></form>
+
+<details id="endpoint" @open@>
+  <summary data-nb="Sted og værserver">Location and weather server</summary>
+  <label><span data-nb="Sted">Location</span>
+    <input name="label" maxlength="48" required value="@label@">
+  </label>
+  <p data-saved data-nb="La server, port eller emne stå tomt for å beholde den lagrede verdien.">Leave the broker, port or topic blank to keep its saved value.</p>
+  <label><span data-nb="MQTT-server">MQTT broker</span>
+    <input name="host" maxlength="64" @required@ autocomplete="off">
+  </label>
+  <label>Port
+    <input name="port" type="number" min="1" max="65535" @required@ value="@port@">
+  </label>
+  <label><span data-nb="Væremne">Weather topic</span>
+    <input name="topic" @required@ maxlength="128" autocapitalize="off" spellcheck="false">
+  </label>
+  <label><input type="checkbox" name="report" value="yes" @checked@>
+    <span data-nb="Publiser batteri og driftstid via MQTT">Publish battery and uptime via MQTT</span>
+  </label>
+  <p><span data-nb="Enhet">Device</span>: @id@ ·
+    <span data-nb="Kun for betrodde nett. MQTT er ikke kryptert.">Trusted networks only. MQTT is not encrypted.</span>
+  </p>
+</details>
+
+<details>
+  <summary data-nb="Adresse og klokke">Address and time</summary>
+  <label data-saved id="ipChoice"><input type="checkbox" name="keepIP" value="yes" checked>
+    <span data-nb="Behold adresseinnstillingene">Keep address settings</span>
+  </label>
+  <div id="ipv4">
+    <label><span data-nb="Fast IPv4 (tom = automatisk)">Static IPv4 (blank = automatic)</span>
+      <input name="address">
+    </label>
+    <label><span data-nb="Ruter / DNS">Gateway / DNS</span>
+      <input name="gateway">
+    </label>
+  </div>
+  <label><span data-nb="Tidssone (POSIX)">Time zone (POSIX)</span>
+    <input name="zone" required value="@zone@">
+  </label>
+  <label data-saved><input type="checkbox" name="keepNTP" value="yes" checked>
+    <span data-nb="Behold tidsserveren">Keep time server</span>
+  </label>
+  <div id="timeServer">
+    <label><span data-nb="Tidsserver (valgfritt)">Time server (optional)</span>
+      <input name="ntp" value="@ntp@">
+    </label>
+  </div>
+</details>
+<button data-nb="Lagre og vis været">Save and show weather</button>
+</form>
 <script>
-const form=document.querySelector('#settings');
-function fields(id,on){
- const box=document.getElementById(id);
- box.hidden=!on;
- for(const input of box.querySelectorAll('input')){
-   input.disabled=!on;
-   input.required=on;
- }
+const form = document.getElementById('settings');
+const inputs = form.elements;
+const saved = inputs.auth.querySelector('[value="keep"]') !== null;
+for (const item of document.querySelectorAll(saved ? '[data-new]' : '[data-saved]')) {
+  item.remove();
 }
-function sync(){
- fields('wireless',form.elements.net.value==='new');
- fields('login',form.elements.auth.value==='login');
+
+// Translate only text nodes, never rebuild controls or change their values.
+const labels = document.querySelectorAll('[data-nb]');
+for (const item of labels) item.dataset.en = item.textContent;
+function translate() {
+  const language = inputs.language.value;
+  document.documentElement.lang = language;
+  for (const item of labels) item.textContent = item.dataset[language];
 }
-form.elements.net.onchange=()=>{
- if(form.elements.net.value==='new'){
-    form.elements.address.value='';
-    form.elements.gateway.value='';
- }else{
-    form.elements.address.value=form.elements.address.defaultValue;
-    form.elements.gateway.value=form.elements.gateway.defaultValue;
- }
- sync();
-};
-form.elements.auth.onchange=sync;
-form.addEventListener('invalid',e=>{
- const box=e.target.closest('details');
- if(box)box.open=true;
-},true);
+inputs.language.onchange = translate;
+translate();
+
+function fields(id, on, required = true) {
+  const box = document.getElementById(id);
+  box.hidden = !on;
+  for (const input of box.querySelectorAll('input')) {
+    input.disabled = !on;
+    input.required = on && required;
+  }
+}
+function sync() {
+  const newNetwork = inputs.net.value === 'new';
+  fields('wireless', newNetwork);
+  fields('login', inputs.auth.value === 'login');
+  if (saved) {
+    document.getElementById('ipChoice').hidden = newNetwork;
+    inputs.keepIP.disabled = newNetwork;
+    fields('ipv4', newNetwork || !inputs.keepIP.checked, false);
+    fields('timeServer', !inputs.keepNTP.checked, false);
+  }
+}
+inputs.net.onchange = sync;
+inputs.auth.onchange = sync;
+if (saved) {
+  inputs.keepIP.onchange = sync;
+  inputs.keepNTP.onchange = sync;
+}
+form.addEventListener('invalid', event => {
+  const box = event.target.closest('details');
+  if (box) box.open = true;
+}, true);
 sync();
 </script>
 </html>)html";
@@ -111,16 +201,32 @@ template<size_t N> bool field(char (&dest)[N], const String& value) {
 }
 
 inline bool updateProfile(WebServer& http, Settings& s) {
+    const bool saved = s.valid();
+    const String language = http.arg("language");
+    if (language.length() != 2 || (language != "en" && language != "nb")) return false;
+    s.language = language == "nb" ? Language::Norwegian : Language::English;
+
     const String net = http.arg("net");
     const String auth = http.arg("auth");
-    if ((net == "keep" || auth == "keep") && !s.valid()) return false;
+    const bool keepIP = http.arg("keepIP") == "yes";
+    const bool keepNTP = http.arg("keepNTP") == "yes";
+    if (!saved && (net == "keep" || auth == "keep" || keepIP || keepNTP)) return false;
+    if (keepIP && net != "keep") return false;
 
     if (net == "new") {
         if (!field(s.ssid, http.arg("ssid")) || !field(s.pass, http.arg("pass"))) return false;
     } else if (net != "keep") return false;
 
-    const String host = http.arg("host");
-    const String portText = http.arg("port");
+    // Empty endpoint fields on a configured device mean "leave unchanged".
+    // Resolve these before checking whether stored credentials can be reused.
+    String host = http.arg("host");
+    String portText = http.arg("port");
+    String topic = http.arg("topic");
+    if (saved) {
+        if (!host.length()) host = s.broker;
+        if (!portText.length()) portText = String(s.port);
+        if (!topic.length()) topic = s.topic;
+    }
     if (!portText.length() || portText.length() > 5) return false;
     for (size_t i = 0; i < portText.length(); ++i)
         if (portText[i] < '0' || portText[i] > '9') return false;
@@ -138,17 +244,18 @@ inline bool updateProfile(WebServer& http, Settings& s) {
         field(s.secret, "");
     } else return false;
     if (!field(s.label, http.arg("label")) || !field(s.broker, host) ||
-        !field(s.topic, http.arg("topic"))) return false;
+        !field(s.topic, topic)) return false;
     s.port = uint16_t(port);
     s.report = http.arg("report") == "yes";
 
     IPAddress ip, gw;
-    if (!field(s.address, http.arg("address")) || !field(s.gateway, http.arg("gateway")))
-        return false;
+    if (!keepIP && (!field(s.address, http.arg("address")) ||
+                    !field(s.gateway, http.arg("gateway")))) return false;
     if (s.address[0] && (!ip.fromString(s.address) || !gw.fromString(s.gateway) ||
         ip == gw || !ip[3] || ip[3] == 255 || ip[0] != gw[0] || ip[1] != gw[1] ||
         ip[2] != gw[2])) return false;
-    return field(s.zone, http.arg("zone")) && field(s.ntp, http.arg("ntp")) && s.valid();
+    return field(s.zone, http.arg("zone")) &&
+           (keepNTP || field(s.ntp, http.arg("ntp"))) && s.valid();
 }
 
 inline void showSetup(const std::string& id, const std::string& key) {
@@ -190,53 +297,60 @@ inline void service() {
         const Settings cfg = load();
         const auto escaped = [](const char* v) {
             String text(setup_panel::escapeHtml(v).c_str());
-            // User labels and topics must not act as template placeholders.
+            // User labels and time zones must not act as template placeholders.
             text.replace("@", "&#64;");
             return text;
         };
+        const bool saved = cfg.valid();
+        const bool norwegian = cfg.language == Language::Norwegian;
+        page.replace("@language@", norwegian ? "nb" : "en");
+        page.replace("@nbSelected@", norwegian ? "selected" : "");
         page.replace("@version@", STATION_RELEASE_NUMBER);
         page.replace("@token@", token);
-        page.replace("@open@", cfg.valid() ? "" : "open");
-        page.replace("@networkOption@", cfg.valid()
-            ? "<option value='keep'>Behold nettverket</option>" : "");
-        const char* keepAuth = cfg.auth == 2 ? "Behold innloggingen" :
-                               cfg.auth == 1 ? "Fortsett uten innlogging" : "Fortsett porttest";
-        const String option = String("<option value='keep'>") + keepAuth + "</option>";
-        page.replace("@authOption@", cfg.valid() ? option : String(""));
-        const char* hint = cfg.valid()
-            ? "Velg «Nytt Wi-Fi» for å bytte nettverk. Ved bytte av server eller port "
-              "må du velge innlogging på nytt."
-            : "Skriv inn Wi-Fi og fyll ut «Sted og værserver». Velg «Uten innlogging» "
-              "hvis MQTT-serveren tillater anonyme tilkoblinger.";
-        page.replace("@summary@", hint);
-        page.replace("@heading@", cfg.valid() ? escaped(cfg.label) : String("Nytt sted"));
-        page.replace("@port@", String(cfg.port));
+        page.replace("@open@", saved ? "" : "open");
+        page.replace("@required@", saved ? "" : "required");
+        const char* keepAuth = cfg.auth == 2
+            ? "<option value='keep' data-nb='Behold innloggingen'>Keep current login</option>"
+            : cfg.auth == 1
+            ? "<option value='keep' data-nb='Fortsett uten innlogging'>Stay anonymous</option>"
+            : "<option value='keep' data-nb='Fortsett porttest'>Continue port test</option>";
+        page.replace("@authOption@", saved ? keepAuth : "");
+        page.replace("@heading@", saved ? escaped(cfg.label)
+            : String("<span data-nb='Nytt sted'>New location</span>"));
+        page.replace("@label@", escaped(cfg.label));
         page.replace("@zone@", escaped(cfg.zone));
-        page.replace("@ntp@", escaped(cfg.ntp));
-        page.replace("@address@", escaped(cfg.address));
-        page.replace("@gateway@", escaped(cfg.gateway));
+        page.replace("@port@", saved ? String("") : String(cfg.port));
+        page.replace("@ntp@", saved ? String("") : escaped(cfg.ntp));
         page.replace("@checked@", cfg.report ? "checked" : "");
         page.replace("@id@", id.c_str());
-        page.replace("@host@", escaped(cfg.broker));
-        page.replace("@label@", escaped(cfg.label));
-        page.replace("@topic@", escaped(cfg.topic));
         http.sendHeader("Cache-Control", "no-store");
         http.sendHeader("X-Frame-Options", "DENY");
         http.send(200, "text/html; charset=utf-8", page);
     });
     http.on("/save", HTTP_POST, [&]() {
+        // The display language may still be the old one until restart.
+        // Use the submitted language even when another field is invalid.
+        const String language = http.arg("language");
+        bool norwegian = language == "nb";
+        const auto reply = [&](int status, const char* nb, const char* en) {
+            http.send(status, "text/plain; charset=utf-8", norwegian ? nb : en);
+        };
         if (http.arg("token") != token || restart) {
-            http.send(403, "text/plain", "Avvist");
+            reply(403, "Avvist", "Request denied");
             return;
         }
         Settings s = load();
+        if (language != "en" && language != "nb") norwegian = s.language == Language::Norwegian;
         if (!updateProfile(http, s)) {
-            http.send(400, "text/plain; charset=utf-8",
-                      "Sjekk nett, tid og felter. Ved serverbytte må du velge innlogging på nytt.");
+            reply(400, "Sjekk språk, nettverk, tid og øvrige felter. Ved bytte av server eller "
+                       "port må du velge innlogging på nytt.",
+                       "Check the language, network, time and other fields. If you changed "
+                       "the broker or port, select a new login option.");
             return;
         }
         restart = save(s);
-        http.send(restart ? 200 : 500, "text/plain", restart ? "Lagret" : "Lagringsfeil");
+        if (restart) reply(200, "Lagret", "Saved");
+        else reply(500, "Lagringsfeil", "Could not save settings");
     });
     http.begin();
     // Require release first. No strap pin is sampled during reset.

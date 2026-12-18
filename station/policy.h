@@ -10,7 +10,7 @@
 namespace station {
 
 // One release number for the weather view, setup page and MQTT.
-#define STATION_RELEASE_NUMBER "0.1.0"
+#define STATION_RELEASE_NUMBER "0.2.0"
 inline constexpr char VERSION[] = STATION_RELEASE_NUMBER "-mqtt";
 inline constexpr char VERSION_LABEL[] = "v" STATION_RELEASE_NUMBER;
 inline constexpr uint32_t SETUP_MINUTES = 5;

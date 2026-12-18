@@ -19,4 +19,5 @@ print(json.dumps(data))
 PY
 "$tmp/render" "$tmp/demo.json" "$tmp" DEMO
 mkdir -p docs
-"$tmp/png" < "$tmp/weather.ppm" > docs/display.png
+"$tmp/png" < "$tmp/weather.ppm" > docs/display-nb.png
+"$tmp/png" < "$tmp/weather-en.ppm" > docs/display.png

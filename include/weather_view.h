@@ -1,5 +1,6 @@
 #pragma once
 #include "epd_text.h"
+#include "language.h"
 #include "battery.h"
 #include "weather_model.h"
 #include <algorithm>
@@ -16,7 +17,8 @@ inline std::string value(int16_t n, bool decimal = true) {
         return "—";
     char s[20];
     if (decimal)
-        std::snprintf(s, sizeof s, "%s%d,%d", n < 0 ? "-" : "", std::abs(n) / 10, std::abs(n) % 10);
+        std::snprintf(s, sizeof s, "%s%d%c%d", n < 0 ? "-" : "", std::abs(n) / 10,
+                      station::tr(",", ".")[0], std::abs(n) % 10);
     else
         std::snprintf(s, sizeof s, "%d", int(std::round(n / 10.0)));
     return s;
@@ -73,30 +75,30 @@ template <class C> void rect(C &c, int x, int y, int w, int h, Color color) {
 inline std::string condition(const char *s) {
     const std::string v = s;
     if (v == "cloudy")
-        return "Skyet";
+        return station::tr("Skyet", "Cloudy");
     if (v == "partlycloudy")
-        return "Lettskyet";
+        return station::tr("Lettskyet", "Partly cloudy");
     if (v == "sunny")
-        return "Sol";
+        return station::tr("Sol", "Sunny");
     if (v == "clear-night")
-        return "Klart";
+        return station::tr("Klart", "Clear");
     if (v == "rainy")
-        return "Regn";
+        return station::tr("Regn", "Rain");
     if (v == "pouring")
-        return "Kraftig regn";
+        return station::tr("Kraftig regn", "Heavy rain");
     if (v == "snowy")
-        return "Snø";
+        return station::tr("Snø", "Snow");
     if (v == "snowy-rainy")
-        return "Sludd";
+        return station::tr("Sludd", "Sleet");
     if (v == "fog")
-        return "Tåke";
+        return station::tr("Tåke", "Fog");
     if (v == "hail")
-        return "Hagl";
+        return station::tr("Hagl", "Hail");
     if (v.find("lightning") == 0)
-        return "Torden";
+        return station::tr("Torden", "Thunder");
     if (v.find("windy") == 0)
-        return "Vind";
-    return "Ukjent";
+        return station::tr("Vind", "Windy");
+    return {};
 }
 // A compact, line-based cloud/sun/moon; always accompanied by a weather label.
 template <class C> void icon(C &c, int x, int y, const std::string &kind) {
@@ -176,7 +178,7 @@ template <class C> void temperatureCurve(C &c, const Model &m) {
             line(c, hourX(i - 1), yy(m.temperatures[i - 1]), hourX(i), yy(m.temperatures[i]), Red,
                  2);
     if (!hasTemp)
-        txt(c, 211, 165, metaFont, "Værdata utilgjengelig", Black, 1);
+        txt(c, 211, 165, metaFont, station::tr("Værdata utilgjengelig", "No weather data"), Black, 1);
     else {
         std::string label = value(m.temperatures[peak]) + "°";
         int y = std::max(139, yy(m.temperatures[peak]) - 14);
